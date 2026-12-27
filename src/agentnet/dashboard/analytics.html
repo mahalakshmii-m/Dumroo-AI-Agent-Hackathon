@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+    <title>AI Agent Network: all runs</title>
+    <style>
+[[style.css]]
+header label { max-width: 100%; }
+#view { width: 100%; }
+#totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+#totals strong { display: block; font-size: 26px; }
+#agents { display: block; }
+#agents h3 { margin-top: 14px; }
+.wide { overflow-x: auto; }
+@media (max-width: 640px) {
+  .wide td, .wide td:last-child { flex-basis: 100%; white-space: normal; }
+  .wide td::before { content: attr(data-label) ": "; color: var(--quiet); }
+}
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>AI Agent Network: all saved runs</h1>
+        <div id="made" class="quiet"></div>
+      </div>
+      <label>Show <select id="view"></select></label>
+    </header>
+    <main>
+      <p id="empty" class="card" hidden>No data yet. Run <code>uv run agentnet demo --llm scripted</code>, then make this page again.</p>
+      <div id="content">
+        <section><h2>Totals</h2><div id="totals"></div></section>
+        <section>
+          <h2>Lifecycle: how far the agents got</h2>
+          <p class="quiet">Each run starts a new network, so an agent counts once for each run. Both sides of a job review each other, so an agent can be reviewed without being hired.</p>
+          <div id="lifecycle"></div>
+        </section>
+        <section><h2>Agents</h2><div id="agents"></div></section>
+        <section>
+          <h2>Runs (newest first)</h2>
+          <p class="quiet">In an attack, problems are expected: they show the network catching the bad agent.</p>
+          <div id="runs"></div>
+        </section>
+      </div>
+      <section id="skipped"></section>
+    </main>
+    <script id="data" type="application/json">[[data]]</script>
+    <script>
+[[shared.js]]
+const byId = (id) => document.getElementById(id);
+const data = JSON.parse(byId("data").textContent);
+const NO_DATA = "no data";
+const sum = (counts) => Object.values(counts).reduce((total, count) => total + count, 0);
+const time = (seconds) => seconds === null ? NO_DATA : seconds < 0.1 ? "under 0.1 s" : duration(seconds * 1000);
+const share = (part, whole) => whole ? `${part} of ${whole} (${Math.round((100 * part) / whole)}%)` : NO_DATA;
+const list = (counts) => Object.entries(counts).map(([name, count]) => `${count} ${name}`).join(", ");
+
+function table(headings, rows) {
+  return make("div", { className: "card flush wide", tabIndex: 0, role: "region", ariaLabel: `Table, by ${headings[0].toLowerCase()}` },
+    make("table", {},
+      make("thead", {}, make("tr", {}, headings.map((text) => make("th", { textContent: text })))),
+      make("tbody", {}, rows.map((cells) => make("tr", {}, cells.map((cell, column) => {
+        const element = make("td", {}, cell);
+        element.dataset.label = headings[column];
+        return element;
+      }))))));
+}
+
+function buildTotals({ runs, jobs, first_tries: tries, attacks, attacks_through: through, attacks_unfinished: unfinished }) {
+  const card = (title, value, ...notes) =>
+    make("article", { className: "card" }, title, make("strong", { textContent: value }), notes);
+  const checked = sum(tries) - (tries["no result"] || 0);
+  const others = list(Object.fromEntries(Object.entries(tries).filter(([name]) => !["passed", "no result"].includes(name))));
+  const verdict = !attacks ? quiet("No attack in these runs.")
+    : through ? badge(`✗ ${through} got through`, "bad") : badge("✓ None got through", "good");
+  return [
+    card("Runs", runs),
+    card("Jobs", sum(jobs), Object.entries(jobs).map(([who, count]) => quiet(`${who}: ${count}`))),
+    card("Normal team's jobs passed first time", share(tries.passed || 0, checked), quiet(others && `The rest: ${others}`),
+      tries["no result"] ? quiet(`Not counted: ${tries["no result"]} without a result`) : ""),
+    card("Attacks", attacks, verdict, unfinished ? quiet(`${unfinished} did not finish`) : ""),
+  ];
+}
+
+function buildAgents(rows) {
+  const notes = { Attackers: "They fail on purpose, so they are kept apart.", "Other agents": "Made for the surprise checks. Careless gives wrong answers on purpose." };
+  return [...new Set(rows.map((row) => row.role))].flatMap((role) => [
+    make("h3", { textContent: role }), quiet(notes[role] || ""),
+    table(["Agent", "Runs", "Status at the end", "Jobs", "Surprise checks", "Median time per job", "Median trust score"],
+      rows.filter((row) => row.role === role).map((row) => [
+        make("strong", { textContent: row.name }), row.runs, list(row.statuses),
+        list(row.jobs) || "none", list(row.surprise_checks) || "none",
+        row.seconds === null ? NO_DATA : `${time(row.seconds)} (${row.timed_jobs} job${row.timed_jobs === 1 ? "" : "s"})`,
+        `${row.start} → ${row.end}${row.end_range[0] === row.end_range[1] ? "" : ` (ends from ${row.end_range.join(" to ")})`}`,
+      ])),
+  ]);
+}
+
+function buildRun(run) {
+  const symbol = { good: "✓", bad: "✗", warn: "!" };
+  const [text, colour] = run.result;
+  return [run.when, run.command, run.model, time(run.seconds), run.problems,
+    [badge(`${symbol[colour]} ${text}`, colour), run.changed_entry ? badge(`. Log entry ${run.changed_entry} was changed!`, "bad") : ""]];
+}
+
+function show() {
+  const view = data.views[byId("view").value];
+  byId("totals").replaceChildren(...buildTotals(view.totals));
+  byId("lifecycle").replaceChildren(...buildLifecycle(view.lifecycle));
+  byId("agents").replaceChildren(...buildAgents(view.agents));
+  byId("runs").replaceChildren(table(["When", "Command", "AI model", "Length", "Problems", "Result"],
+    view.runs.map((name) => buildRun(data.runs[name]))));
+}
+
+const groups = [make("optgroup", { label: "All runs with one AI model" }), make("optgroup", { label: "One run" })];
+data.views.forEach((view, number) => {
+  const run = data.runs[view.runs[0]];
+  const label = view.is_group ? `${view.label}: ${view.runs.length} run${view.runs.length === 1 ? "" : "s"}` : `${run.when}, ${run.command}, ${run.model}`;
+  groups[view.is_group ? 0 : 1].append(new Option(label, number));
+});
+byId("view").append(...groups);
+byId("view").onchange = show;
+byId("made").textContent = `Made ${data.made}. Real model runs and fixed replies are never added together.`;
+byId("empty").hidden = data.views.length > 0;
+byId("content").hidden = !data.views.length;
+if (data.views.length) show();
+if (data.skipped.length) {
+  const reasons = Map.groupBy(data.skipped, (run) => run.reason);
+  byId("skipped").append(make("h2", { textContent: `Skipped runs (${data.skipped.length})` }),
+    ...[...reasons].map(([reason, runs]) => make("details", {},
+      make("summary", { textContent: `${runs.length}: ${reason}` }),
+      make("ul", {}, runs.map((run) => make("li", { textContent: run.run }))))));
+}
+    </script>
+  </body>
+</html>

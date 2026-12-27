@@ -1,0 +1,33 @@
+[project]
+name = "agentnet"
+version = "0.1.0"
+description = "A small network where AI agents find each other, prove who they are and earn trust"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.169",
+    "httpx>=0.29",
+    "pydantic>=2.14",
+    "pynacl>=1.6",
+    "uvicorn>=0.58",
+]
+
+[project.scripts]
+agentnet = "agentnet.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.17"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

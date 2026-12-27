@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f5f6f8, #14171c);
+  --card: light-dark(#fff, #1e232b);
+  --line: light-dark(#d9dde4, #363d49);
+  --text: light-dark(#1b2330, #e8ebf0);
+  --quiet: light-dark(#5a6475, #a3adbd);
+  --good: light-dark(#17734a, #63cf9b);
+  --bad: light-dark(#b3261e, #ff9088);
+  --warn: light-dark(#8a5a00, #f0bd5c);
+  --busy: light-dark(#1f5fbf, #8bb8ff);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+header, main { max-width: 1200px; margin: 0 auto; padding: 12px 20px; }
+header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 17px; margin: 24px 0 8px; }
+h3 { font-size: 15px; margin: 0 0 6px; }
+p { margin: 6px 0; }
+ol, ul { margin: 4px 0; padding-left: 22px; }
+#status { flex: 1; font-weight: 600; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.flush { padding: 0; }
+.quiet { color: var(--quiet); font-size: 13px; overflow-wrap: anywhere; }
+.good { color: var(--good); } .bad { color: var(--bad); }
+.warn { color: var(--warn); } .busy { color: var(--busy); }
+.badge { font-weight: 600; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+button.stop { border-color: var(--bad); color: var(--bad); font-weight: 600; }
+:is(button, input, select, summary):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+input, select { font: inherit; padding: 6px 10px; max-width: 100%; }
+#token { width: 340px; }
+summary { cursor: pointer; padding: 4px 0; }
+
+/* Agents and the brief */
+#agents, #brief, #lifecycle { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.top strong { font-size: 17px; }
+.score { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.score small { font-size: 12px; font-weight: 400; color: var(--quiet); }
+code { overflow-wrap: anywhere; }
+
+/* How many agents reached each stage */
+.stages { list-style: none; padding: 0; }
+.stages li { display: grid; grid-template-columns: 100px 1fr auto; gap: 0 10px; align-items: center; margin: 6px 0; }
+.stages .quiet { grid-column: 2 / -1; }
+.bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--line); overflow: hidden; }
+.bar div { height: 100%; border-radius: 0 4px 4px 0; background: var(--busy); }
+
+/* A job is a row of steps */
+#jobs { display: grid; gap: 12px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0; }
+.steps li { border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.steps li.todo { border-style: dashed; color: var(--quiet); }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+td { white-space: nowrap; }
+td:last-child { white-space: normal; overflow-wrap: anywhere; width: 100%; }
+th { font-size: 13px; color: var(--quiet); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 8px; }
+
+@media (max-width: 640px) {
+  header, main { padding: 10px 12px; }
+  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  tr { display: flex; flex-wrap: wrap; gap: 0 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  td { padding: 0; border: 0; }
+  td:last-child { flex-basis: 100%; }
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Agent Network</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/shared.js" defer></script>
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>AI Agent Network</h1>
+        <div id="run-name" class="quiet"></div>
+      </div>
+      <div id="status" role="status">Connecting…</div>
+      <div id="elapsed" class="quiet"></div>
+      <button id="network-button" hidden></button>
+    </header>
+    <main>
+      <p id="message" class="card bad" role="alert" hidden></p>
+      <form id="sign-in" class="card" hidden>
+        <label for="token">Operator token, from the terminal or the <code>operator_token</code> file</label>
+        <div class="buttons"><input id="token" type="password" autocomplete="off"><button>Open</button></div>
+      </form>
+      <div id="content" hidden>
+        <section><h2>Result</h2><div id="result" class="card"></div></section>
+        <section><h2>Agents</h2><div id="agents"></div></section>
+        <section><h2>Lifecycle: how far the agents got</h2><div id="lifecycle"></div></section>
+        <section><h2>Jobs</h2><div id="jobs"></div></section>
+        <section><h2>The hackathon brief, and what this run proves</h2><div id="brief"></div></section>
+        <section>
+          <h2>Log: what happened, and why (newest first)</h2>
+          <div class="filters">
+            <label>Agent <select id="log-agent"><option value="">Everyone</option></select></label>
+            <label><input id="log-problems" type="checkbox"> Problems only</label>
+            <span id="log-count" class="quiet" role="status"></span>
+          </div>
+          <div class="card flush"><table>
+            <thead><tr><th>#</th><th>Time</th><th>Who</th><th>Action</th><th>Reason</th></tr></thead>
+            <tbody id="log"></tbody>
+          </table></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
